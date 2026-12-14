@@ -1,0 +1,14 @@
+# Core numerical solver
+numpy
+
+# Visualization & IEEE academic styling
+matplotlib
+SciencePlots
+
+# Mathematical presentation & Week-14 Live Demo
+sympy
+ipython
+jupyter
+
+# Testing & contract verification
+pytest

@@ -1,140 +1,147 @@
-# Ordinary Least Squares (OLS) Regression Workbench
+# Ordinary Least Squares (OLS) via the Normal Equations
 
-A matrix-based Simple Linear Regression solver powered by the **Normal Equations** and paired with a unified all-in-one **Streamlit** web workbench (`app.py`) that solves the model, plots interactive **Plotly** charts, and automatically generates downloadable high-resolution **Matplotlib** PNG charts in one pass (alongside a standalone Matplotlib gallery script `app_matplotlib.py`).
+An academic, publication-grade Numerical Linear Algebra software package implementing **Simple and Multiple Linear Regression** strictly through the **Normal Equations** and **Orthogonal Subspace Projection**, paired with a unified interactive **Streamlit + Plotly** workbench and **300-DPI IEEE/SIAM Matplotlib** report figure exporters.
 
-## Project Structure
+---
 
-| File | Purpose |
-| :---- | :---- |
-| `regression_model.py` | Core `Lest_Square_Regression` class (also aliased as `LeastSquaresRegression`) implementing the Normal Equations, orthogonal projection, accuracy metrics, prediction, and formatted summaries. |
-| `app.py` | Unified Streamlit workbench with live data editing, CSV uploads, interactive Plotly plots, automatic 160 DPI Matplotlib PNG chart generation & downloads, LaTeX matrix rendering, CSV/text export, and a Saved Examples Gallery. |
-| `app_matplotlib.py` | Reusable Matplotlib PNG chart generator (`generate_example_charts`, `build_example_record`, `ExampleRecord`) and optional standalone gallery UI. |
-| `requirements.txt` | All Python dependencies (`numpy`, `pandas`, `plotly`, `streamlit`, `matplotlib`). |
-| `README.md` | Complete technical documentation for the mathematical model, Python module, and interactive applications. |
+## 1. Mathematical Formulation & Orthogonal Projection Proof
 
-## Mathematical Formulation
+### 1.1 Overdetermined Linear System
 
-Given $n$ paired observations $\{(x_1, b_1), (x_2, b_2), \dots, (x_n, b_n)\}$, the linear model $\hat{y}={x}_{0}+{x}_{1}x$ is written in matrix form as:
-$$A = \begin{bmatrix} 1 & x_1 \\ 1 & x_2 \\ \vdots & \vdots \\ 1 & x_n \end{bmatrix}, \quad \hat{x} = \begin{bmatrix} x_0 \\ x_1 \end{bmatrix}, \quad b = \begin{bmatrix} b_1 \\ b_2 \\ \vdots \\ b_n \end{bmatrix}$$
+Given $m$ observations $\{(\mathbf{x}^{(i)}, b_i)\}_{i=1}^{m}$ with $k$ predictor features ($\mathbf{x}^{(i)} \in \mathbb{R}^{k}$) and an intercept term, we assemble the design matrix $A \in \mathbb{R}^{m \times n}$ ($n = k + 1$, with $m \ge n$), unknown parameter vector $x \in \mathbb{R}^{n}$, and observation vector $b \in \mathbb{R}^{m}$:
 
-### 1\. Normal Equations
+$$A = \begin{bmatrix} 1 & x_{11} & \cdots & x_{1k} \\ 1 & x_{21} & \cdots & x_{2k} \\ \vdots & \vdots & \ddots & \vdots \\ 1 & x_{m1} & \cdots & x_{mk} \end{bmatrix}, \quad x = \begin{bmatrix} x_0 \\ x_1 \\ \vdots \\ x_k \end{bmatrix}, \quad b = \begin{bmatrix} b_1 \\ b_2 \\ \vdots \\ b_m \end{bmatrix}$$
 
-To minimize the sum of squared residuals $\|b - A\hat{x}\|_2^2$, the optimal parameter vector $\hat{x}$ solves:
+In experimental measurements, $m > n$ and noise places $b$ outside the column space $\text{Col}(A) = \{Ax : x \in \mathbb{R}^{n}\}$, rendering $Ax = b$ inconsistent.
 
-$$({A}^{T}A)\hat{x}={A}^{T}b$$
+### 1.2 Orthogonal Projection Proof of the Normal Equations
 
-When $\det ({A}^{T}A)\ne 0$, the design matrix $A$ has full column rank and the system admits a unique solution $\hat{x}=({A}^{T}A{)}^{-1}{A}^{T}b$, where ${x}_{0}$ is the intercept (offset) and ${x}_{1}$ is the slope (scale factor / Ground Sample Distance).
+Ordinary Least Squares seeks $\hat{x} \in \mathbb{R}^{n}$ minimizing the squared Euclidean residual norm:
 
-### 2\. Orthogonal Projection & Residual Verification
+$$\hat{x} = \arg\min_{x \in \mathbb{R}^{n}} \|b - Ax\|_2^2$$
 
-- **Projected Vector:** $p=\hat{b}=A\hat{x}$ lies in the column space $C(A)$.  
-- **Residual Vector:** $e=b-p$ lies in the left nullspace $N({A}^{T})$.  
-- **Orthogonality Check:** ${A}^{T}e=0$ (verified numerically to $1{0}^{-10}$ precision).
+By the **Orthogonal Decomposition Theorem**, $\mathbb{R}^{m} = \text{Col}(A) \oplus \text{Col}(A)^{\perp} = \text{Col}(A) \oplus N(A^T)$. Any vector $b \in \mathbb{R}^{m}$ decomposes uniquely as $b = p + e$, where $p = A\hat{x} \in \text{Col}(A)$ and $e = b - p \perp \text{Col}(A)$. For arbitrary $x \in \mathbb{R}^{n}$, note that $p - Ax = A(\hat{x} - x) \in \text{Col}(A)$, so $e \perp (p - Ax)$. By the Pythagorean Theorem:
 
-### 3\. Quantitative Accuracy Metrics
+$$\|b - Ax\|_2^2 = \|(p - Ax) + e\|_2^2 = \|p - Ax\|_2^2 + \|e\|_2^2 \ge \|e\|_2^2$$
 
-| Metric | Formula | Interpretation |
+Equality holds if and only if $Ax = p = A\hat{x}$. Enforcing orthogonality between $e = b - A\hat{x}$ and every column of $A$ yields:
+
+$$e \in N(A^T) \iff A^T(b - A\hat{x}) = \mathbf{0} \iff (A^T A)\hat{x} = A^T b$$
+
+**Uniqueness Criterion:** Suppose $\text{rank}(A) = n$ (full column rank). If $(A^T A)v = \mathbf{0}$, then $v^T A^T A v = \|Av\|_2^2 = 0 \implies Av = \mathbf{0} \implies v = \mathbf{0}$. Hence $A^T A \in \mathbb{R}^{n \times n}$ is symmetric positive-definite ($\det(A^T A) > 0$) and invertible, yielding the unique closed-form solution and orthogonal projection operator:
+
+$$\hat{x} = (A^T A)^{-1} A^T b, \qquad p = A\hat{x} = P b, \qquad P = A(A^T A)^{-1} A^T$$
+
+where $P$ satisfies idempotence ($P^2 = P$) and symmetry ($P^T = P$).
+
+### 1.3 Goodness-of-Fit Metrics
+
+| Metric | Mathematical Definition | Physical / Statistical Meaning |
 | :---- | :---- | :---- |
-| **SSE** | $\sum\limits_{i=1}^{n}{e}_{i}^{2}$ | Total squared error across all observations. |
-| **MSE** | $\frac{1}{n}\text{SSE}$ | Average squared residual error. |
-| **RMSE** | $\sqrt{\text{MSE}}$ | Typical prediction error in the original units of $y$. |
-| **${R}^{2}$** | $1 - \frac{\text{SSE}}{\sum_{i=1}^{n}(b_i - \bar{b})^2}$ | Proportion of variance in $y$ explained by the linear model. |
+| **SSE** | $\|e\|_2^2 = \sum_{i=1}^{m} (b_i - p_i)^2$ | Total squared Euclidean projection distance from $b$ to $\text{Col}(A)$. |
+| **MSE** | $\frac{1}{m}\text{SSE}$ | Mean squared residual error across all $m$ observations. |
+| **RMSE** | $\sqrt{\text{MSE}}$ | Root-mean-square residual error in the physical units of $b$. |
+| **$R^2$** | $1 - \frac{\text{SSE}}{\text{SST}}, \quad \text{SST} = \sum_{i=1}^{m}(b_i - \bar{b})^2$ | Fraction of total variance in $b$ captured by $\text{Col}(A)$. |
 
-## Core Module Reference (`regression_model.py`)
+---
 
-### Class: `Lest_Square_Regression` (Alias: `LeastSquaresRegression`)
+## 2. Repository Architecture & Design Rationale
+
+```text
+Least_Square_Regression/
+├── core/
+│   ├── __init__.py
+│   └── regression_model.py            # Pure NumPy Normal Equations solver (< 85 lines, report-ready)
+├── ui/
+│   ├── __init__.py
+│   └── visualizations.py              # Interactive 2D/3D Plotly + 300-DPI IEEE Matplotlib generators
+├── data/
+│   ├── satellite_gcp_calibration.csv  # Primary report benchmark (m = 5 GCPs, k = 1)
+│   └── urban_property_calibration.csv # Multi-feature benchmark (m = 8 properties, k = 2)
+├── outputs/
+│   └── .gitkeep                       # Target directory for exported 300-DPI PNGs & CSV tables
+├── .streamlit/
+│   └── config.toml                    # Clean Light Scientific Theme & headless server settings
+├── app.py                             # Unified interactive Streamlit workbench
+├── requirements.txt                   # Pin-compatible scientific & web dependencies
+└── README.md                          # Formal mathematical & technical documentation
+```
+
+### Architectural Separation of Concerns
+- **Pure Numerical Core (`core/regression_model.py`):** Zero external dependencies beyond `numpy`. Free of UI, plotting, DataFrame, or machine-learning black-box libraries (`scikit-learn`, `statsmodels`, SVD/QR wrappers, or iterative solvers). Compact enough (`< 85 lines`) to be cited and embedded verbatim in an undergraduate Linear Algebra report appendix.
+- **Visualization & Presentation Layer (`ui/visualizations.py` & `app.py`):** Consumes fitted `LeastSquaresRegression` attributes to render interactive 2D/3D geometric visualizations, LaTeX matrix derivations, and publication-grade 300-DPI figures.
+
+---
+
+## 3. Core API Reference (`core.regression_model.LeastSquaresRegression`)
+
+*Backward-compatible alias:* `Lest_Square_Regression = LeastSquaresRegression`
+
+### Methods
 
 | Method | Signature | Description |
 | :---- | :---- | :---- |
-| `__init__` | `(x_data, y_data)` | Validates equal lengths, finite numeric values, and at least 2 points, then builds the $n\times 2$ design matrix $A$. |
-| `fit` | `()` | Computes ${A}^{T}A$, $\det ({A}^{T}A)$, ${A}^{T}b$, solves for $\hat{x}$, checks for singular matrices, and evaluates $p$, $e$, SSE, MSE, RMSE, and ${R}^{2}$. Returns `x_hat`. |
-| `predict` | `(new_x)` | Accepts a single float or a 1D sequence of $x$ values and returns predicted $\hat{y}$ values as a NumPy array. |
-| `get_results` | `()` | Returns a structured dictionary of all matrices, vectors, and scalar metrics for programmatic or UI use. |
-| `format_summary` | `(y_unit="m", decimals=1)` | Returns the complete 4-section report as a formatted string. |
-| `summary` | `(y_unit="m", decimals=1)` | Prints `format_summary()` to standard output. |
+| `__init__` | `(X_data, y_data, add_intercept=True)` | Converts 1D `(m,)` or 2D `(m, k)` inputs to `float64`, validates finiteness and $m \ge n$, and constructs $A \in \mathbb{R}^{m \times n}$. |
+| `fit` | `() -> NDArray[np.float64]` | Evaluates $A^T A$, $\det(A^T A)$, and $\text{rank}(A)$; verifies full column rank; solves $(A^T A)\hat{x} = A^T b$ via `np.linalg.solve`; computes $(A^T A)^{-1}$, $P$, $p$, $e$, $A^T e$, and metrics. Returns `x_hat`. |
+| `predict` | `(new_X) -> NDArray[np.float64]` | Evaluates $\hat{y} = A_{\text{new}}\hat{x}$ for scalar, 1D, or 2D feature inputs. |
 
-### Worked Numerical Example (Default Dataset)
+### Fitted Attributes
 
-The script includes a built-in calibration example mapping pixel displacement ($\times 100\text{ px}$) to GPS distance ($\text{m}$):
+| Attribute | Type / Shape | Mathematical Quantity |
+| :---- | :---- | :---- |
+| `A`, `b` | `(m, n)`, `(m,)` | Design matrix $A$ and observation vector $b$. |
+| `ATA`, `ATA_inv`, `ATb` | `(n, n)`, `(n, n)`, `(n,)` | Normal matrix $A^T A$, its inverse $(A^T A)^{-1}$, and normal vector $A^T b$. |
+| `det_ATA`, `rank_A` | `float`, `int` | Determinant $\det(A^T A)$ and column rank $\text{rank}(A)$. |
+| `x_hat`, `b_hat`, `error` | `(n,)`, `(m,)`, `(m,)` | Optimal parameters $\hat{x}$, orthogonal projection $p = A\hat{x}$, and residual $e = b - p$. |
+| `P` | `(m, m) \| None` | Orthogonal projection matrix $P = A(A^T A)^{-1} A^T$ (computed when $m \le 500$). |
+| `ATe`, `orthogonality_error` | `(n,)`, `float` | Orthogonality vector $A^T e$ and numerical check $\|A^T e\|_\infty$. |
+| `sse`, `mse`, `rmse`, `r2` | `float` | Goodness-of-fit metrics ($\text{SSE}, \text{MSE}, \text{RMSE}, R^2$). |
 
-- `pixel_displacement = [1, 2, 3, 4, 5]`  
-- `gps_distance = [71, 134, 190, 253, 312]`
+---
 
-Running `python regression_model.py` produces:
+## 4. Benchmark Verification: Satellite Imagery Georeferencing
 
-- **Determinant:** $\det ({A}^{T}A)=50.0\ne 0$ (Full Rank)  
-- **Calibration Equation:** $\hat{y}=11.7+60.1x$  
-- **Accuracy Metrics:** $\text{SSE} = 9.90\text{ m}^2$, $\text{MSE} = 1.98\text{ m}^2$, $\text{RMSE} = 1.41\text{ m}$, ${R}^{2}=0.9997$ ($99.97\%$)
-- **Extrapolation at $x=6$ ($600\text{ px}$):** $\hat{y} = 372.3\text{ m}$
+Using `data/satellite_gcp_calibration.csv` ($m = 5$ Ground Control Points mapping pixel displacement $\times 100\text{ px}$ to GPS ground distance in meters):
 
-## Unified Interactive Web Workbench (`app.py`)
+$$A = \begin{bmatrix} 1 & 1 \\ 1 & 2 \\ 1 & 3 \\ 1 & 4 \\ 1 & 5 \end{bmatrix}, \quad b = \begin{bmatrix} 71 \\ 134 \\ 190 \\ 253 \\ 312 \end{bmatrix}$$
 
-A responsive all-in-one Streamlit workbench tailored to linear algebra and regression analysis. Entering an example solves the Normal Equations and generates every visualization and report simultaneously.
+1. **Normal Matrix & Rank Check:**
+   $$A^T A = \begin{bmatrix} 5 & 15 \\ 15 & 55 \end{bmatrix}, \quad \det(A^T A) = 5(55) - 15^2 = 50.0 \neq 0 \implies \text{rank}(A) = 2$$
+2. **Normal Vector & Exact Solution:**
+   $$A^T b = \begin{bmatrix} 960 \\ 3481 \end{bmatrix} \implies \hat{x} = (A^T A)^{-1} A^T b = \begin{bmatrix} 11.7 \\ 60.1 \end{bmatrix} \implies \hat{y} = 11.7 + 60.1x$$
+3. **Orthogonal Projection & Residuals:**
+   - $p = A\hat{x} = [71.8,\; 131.9,\; 192.0,\; 252.1,\; 312.2]^T$
+   - $e = b - p = [-0.8,\; 2.1,\; -2.0,\; 0.9,\; -0.2]^T$
+   - $A^T e = [0.0,\; 0.0]^T$ ($\|A^T e\|_\infty < 10^{-12}$)
+4. **Goodness-of-Fit & Extrapolation:**
+   - $\text{SSE} = 9.90\text{ m}^2$, $\text{MSE} = 1.98\text{ m}^2$, $\text{RMSE} = 1.41\text{ m}$, $R^2 = 0.9997$ ($99.97\%$)
+   - Extrapolation at $x = 6$ ($600\text{ px}$): $\hat{y} = 11.7 + 60.1(6) = 372.3\text{ m}$
 
-### Key Features
+---
 
-- **Three Data Input Modes:** Interactive spreadsheet-style table (`st.data_editor`), manual comma/space-separated lists, or CSV file upload.  
-- **Live Calibration & Extrapolation:** Enter one or more custom `x` values to compute predictions immediately and highlight them on both the Plotly and Matplotlib plots.  
-- **Interactive Plotly + High-Res Matplotlib PNGs Together:** Displays hoverable Plotly regression and residual charts alongside automatically generated 160 DPI Matplotlib PNG charts (Regression Fit and Residual Diagnostics) with one-click PNG downloads and optional saving to `./generated_charts/`.  
-- **Saved Examples Gallery:** Save multiple solved examples into dedicated bordered cards during a session for side-by-side comparison and PNG downloads.  
-- **Rendered LaTeX Matrices:** Displays $A$, ${A}^{T}A$, ${A}^{T}b$, $\det ({A}^{T}A)$, $\hat{x}$, $p$, $e$, and the orthogonality check ${A}^{T}e=0$ with adjustable decimal precision.  
-- **Export & Text Report:** Download the point-by-point residuals breakdown as a `.csv` file or copy the console-style text summary.
-
-## Standalone Matplotlib Chart Gallery (`app_matplotlib.py`)
-
-Provides the shared Matplotlib PNG generation API (`generate_example_charts(...)`, `build_example_record(...)`, `ExampleRecord`) imported by `app.py`, and can also be launched standalone when you only want the multi-example PNG chart gallery.
-
-### Key Features
-
-- **Per-Example Dedicated Sections:** Every submitted dataset is stored in session history and rendered inside its own bordered card with its title, fitted LaTeX equation, key metrics (${R}^{2}$, RMSE, SSE, $\det ({A}^{T}A)$), and optional prediction table.  
-- **Two High-Resolution Matplotlib PNGs per Example (160 DPI):**  
-  - **Regression Fit Chart:** Observed data points, best-fit line, vertical residual drop-lines, equation/${R}^{2}$ callout box, and highlighted extrapolation points.  
-  - **Residual Diagnostics Chart:** Bar chart of ${e}_{i}={b}_{i}-{p}_{i}$ with value annotations, zero reference line, and shaded $\pm\text{RMSE}$ band.  
-- **Flexible Input & Export:** Supports Interactive Table, Manual List, and CSV Upload; includes one-click PNG download buttons for every chart, individual section removal, and an optional toggle to save PNG files directly to `./generated_charts/`.  
-- **Reusable Programmatic API:** Exposes `generate_example_charts(...)` and `build_example_record(...)` so Matplotlib PNG generation can also be called directly from Python scripts.
-
-## Installation & Setup
-
-### Prerequisites
-
-- Python 3.9 or higher  
-- `pip` package manager
+## 5. Installation & Execution
 
 ### Install Dependencies
-
-Install all dependencies (including `matplotlib`) from `requirements.txt`:
 
 ```sh
 pip install -r requirements.txt
 ```
 
-## How to Run
+### Run Core Numerical Verification (CLI)
 
-### 1\. Run the Unified Interactive Workbench (Recommended)
+```sh
+python -m core.regression_model
+```
+
+### Launch Interactive Streamlit Workbench
 
 ```sh
 streamlit run app.py
 ```
 
-### 2\. Run the Standalone Matplotlib Chart Gallery (Optional)
+### Deploy on Streamlit Community Cloud
 
-```sh
-streamlit run app_matplotlib.py
-```
-
-### 3\. Run the Command-Line Numerical Example
-
-```sh
-python regression_model.py
-```
-
-Each Streamlit command starts a local server and opens the interface automatically in your browser (typically at `http://localhost:8501`).
-
-## Deploy on Streamlit Community Cloud
-
-The repository includes the configuration files needed for Streamlit Community Cloud (`requirements.txt`, `.streamlit/config.toml`, and `.gitignore`):
-
-1. Push your changes to your GitHub repository (`main` branch).
-2. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) with GitHub and click **Create app**.
-3. Select the repository (`m0hvmedali/Least_Square_Regression-`), choose branch `main`, and set **Main file path** to `app.py`.
-4. Click **Deploy**.
+1. Push the repository to GitHub (`main` branch).
+2. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) and click **Create app**.
+3. Select the repository, branch `main`, and set **Main file path** to `app.py`.
+4. Click **Deploy** (`.streamlit/config.toml` automatically applies the Clean Light Scientific Theme and headless server configuration).

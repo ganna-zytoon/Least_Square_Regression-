@@ -9,7 +9,10 @@ __pycache__/
 venv/
 env/
 
-# Local generated outputs
+# Exported figures & intermediate Manim media (keep directory placeholder & pre-rendered benchmark MP4)
+outputs/*
+!outputs/.gitkeep
+!outputs/satellite_projection.mp4
 generated_charts/
 
 # Streamlit local secrets (never commit credentials)

@@ -7,6 +7,7 @@ Run with:
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import List, Tuple
 
 import numpy as np
@@ -14,10 +15,33 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from app_matplotlib import ExampleRecord, generate_example_charts
 from regression_model import Lest_Square_Regression
 
 DEFAULT_X = [1.0, 2.0, 3.0, 4.0, 5.0]
 DEFAULT_Y = [71.0, 134.0, 190.0, 253.0, 312.0]
+
+
+def _slugify(text: str, fallback: str = "example") -> str:
+    """Convert an example title into a filesystem-safe lowercase slug."""
+    safe = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in text.lower()).strip("_")
+    return safe or fallback
+
+
+def _save_pngs_to_disk(
+    fit_png: bytes,
+    residual_png: bytes,
+    title: str,
+    save_dir: Path,
+) -> List[str]:
+    """Write Regression Fit and Residuals PNG bytes to save_dir and return file paths."""
+    save_dir.mkdir(parents=True, exist_ok=True)
+    safe_stem = _slugify(title)
+    fit_path = save_dir / f"{safe_stem}_regression_fit.png"
+    res_path = save_dir / f"{safe_stem}_residuals.png"
+    fit_path.write_bytes(fit_png)
+    res_path.write_bytes(residual_png)
+    return [str(fit_path), str(res_path)]
 
 
 def array_to_latex(arr: np.ndarray, decimals: int = 2) -> str:
@@ -180,7 +204,7 @@ def load_data_from_ui() -> Tuple[List[float], List[float], str | None]:
         edited_df = st.sidebar.data_editor(
             default_df,
             num_rows="dynamic",
-            use_container_width=True,
+            width="stretch",
             key="data_table_editor",
         )
         cleaned = edited_df.dropna(subset=["x", "y"])
@@ -237,14 +261,22 @@ def main() -> None:
         layout="wide",
     )
 
+    if "examples" not in st.session_state:
+        st.session_state["examples"] = []
+
     st.title("Ordinary Least Squares (OLS) Regression Workbench")
     st.caption(
-        "Interactive matrix-based linear regression via the Normal Equations "
-        "(A^T A) x_hat = A^T b, orthogonal projection, and residual diagnostics."
+        "All-in-one matrix-based linear regression via the Normal Equations "
+        "(A^T A) x_hat = A^T b — Interactive Plotly Plots, High-Resolution Matplotlib PNG Charts, "
+        "LaTeX matrices, and Saved Examples Gallery."
     )
 
     # Sidebar: data input & settings
     st.sidebar.header("1. Dataset Input")
+    example_title = st.sidebar.text_input(
+        "Example Title",
+        value="Example 1: Pixel Displacement vs. GPS Distance",
+    )
     x_data, y_data, load_error = load_data_from_ui()
 
     st.sidebar.header("2. Labels & Display")
@@ -260,7 +292,25 @@ def main() -> None:
         help="Enter one or more comma-separated x values (e.g., 6 or 6, 7.5, 10).",
     )
 
+    st.sidebar.header("4. Matplotlib Export & Gallery")
+    save_to_disk = st.sidebar.checkbox("Also save PNGs to ./generated_charts/", value=False)
+    save_gallery_clicked = st.sidebar.button(
+        "Save Example to Gallery",
+        type="primary",
+        width="stretch",
+    )
+    clear_gallery_clicked = st.sidebar.button(
+        "Clear Saved Gallery",
+        width="stretch",
+    )
+
+    if clear_gallery_clicked:
+        st.session_state["examples"] = []
+        st.rerun()
+
     if load_error:
+        if save_gallery_clicked:
+            st.sidebar.error(load_error)
         st.warning(load_error)
         return
 
@@ -269,6 +319,8 @@ def main() -> None:
         model = Lest_Square_Regression(x_data, y_data)
         model.fit()
     except ValueError as exc:
+        if save_gallery_clicked:
+            st.sidebar.error(f"Cannot fit regression model: {exc}")
         st.error(f"Cannot fit regression model: {exc}")
         return
 
@@ -287,7 +339,55 @@ def main() -> None:
         except ValueError:
             st.sidebar.error("Prediction inputs must be valid numbers.")
 
+    active_title = example_title.strip() or f"Example {len(st.session_state['examples']) + 1}"
+    active_slug = _slugify(active_title)
+
+    # Generate high-resolution Matplotlib PNG charts for the active dataset
+    fit_png, residual_png, saved_paths = generate_example_charts(
+        model=model,
+        title=active_title,
+        x_label=x_label,
+        y_label=y_label,
+        y_unit=y_unit,
+        decimals=decimals,
+        pred_x=pred_x_arr,
+        pred_y=pred_y_arr,
+        save_dir=None,
+    )
+
+    if save_gallery_clicked:
+        if save_to_disk:
+            try:
+                saved_paths = _save_pngs_to_disk(
+                    fit_png,
+                    residual_png,
+                    active_title,
+                    Path("generated_charts"),
+                )
+            except OSError as exc:
+                saved_paths = []
+                st.sidebar.warning(
+                    f"Could not write to disk ({exc}); use the PNG download buttons instead."
+                )
+
+        record = ExampleRecord(
+            title=active_title,
+            x_label=x_label,
+            y_label=y_label,
+            y_unit=y_unit,
+            decimals=decimals,
+            results=res,
+            pred_x=pred_x_arr,
+            pred_y=pred_y_arr,
+            fit_chart_png=fit_png,
+            residual_chart_png=residual_png,
+            saved_paths=saved_paths,
+        )
+        st.session_state["examples"].append(record)
+        st.sidebar.success(f"Saved '{active_title}' to the Examples Gallery.")
+
     # Top KPI strip
+    st.subheader(active_title)
     sign = "+" if x1 >= 0 else "-"
     st.latex(
         rf"\hat{{y}} = {x0:.{decimals}f} {sign} {abs(x1):.{decimals}f}x"
@@ -302,17 +402,19 @@ def main() -> None:
     col5.metric("det(A^T A)", f"{res['det_ATA']:.{decimals}f}", "Full Rank")
 
     # Organized result tabs
-    tab_plots, tab_matrices, tab_table = st.tabs(
+    examples: List[ExampleRecord] = st.session_state["examples"]
+    tab_plots, tab_matrices, tab_table, tab_gallery = st.tabs(
         [
-            "Interactive Plots & Predictions",
+            "Plots & Matplotlib PNGs",
             "Matrix Formulation & Normal Equations",
             "Residuals Table & Text Summary",
+            f"Saved Examples Gallery ({len(examples)})",
         ]
     )
 
     with tab_plots:
         reg_fig = build_regression_plot(model, x_label, y_label, pred_x_arr, pred_y_arr)
-        st.plotly_chart(reg_fig, use_container_width=True)
+        st.plotly_chart(reg_fig, width="stretch")
 
         if pred_x_arr is not None and pred_y_arr is not None:
             st.subheader("Prediction / Extrapolation Results")
@@ -322,10 +424,46 @@ def main() -> None:
                     f"Predicted {y_label}": np.round(pred_y_arr, decimals),
                 }
             )
-            st.dataframe(pred_df, use_container_width=True, hide_index=True)
+            st.dataframe(pred_df, width="stretch", hide_index=True)
 
         res_fig = build_residual_plot(model, x_label, y_unit)
-        st.plotly_chart(res_fig, use_container_width=True)
+        st.plotly_chart(res_fig, width="stretch")
+
+        st.divider()
+        st.subheader("High-Resolution Matplotlib PNG Charts (160 DPI)")
+        img_col1, img_col2 = st.columns(2)
+        with img_col1:
+            st.image(fit_png, caption=f"{active_title} — Regression Fit", width="stretch")
+            st.download_button(
+                label="Download Regression Fit PNG",
+                data=fit_png,
+                file_name=f"{active_slug}_regression_fit.png",
+                mime="image/png",
+                key="dl_current_fit",
+            )
+        with img_col2:
+            st.image(residual_png, caption=f"{active_title} — Residual Diagnostics", width="stretch")
+            st.download_button(
+                label="Download Residuals PNG",
+                data=residual_png,
+                file_name=f"{active_slug}_residuals.png",
+                mime="image/png",
+                key="dl_current_res",
+            )
+
+        if st.button("Save Current PNGs to ./generated_charts/", key="save_current_pngs"):
+            try:
+                disk_paths = _save_pngs_to_disk(
+                    fit_png,
+                    residual_png,
+                    active_title,
+                    Path("generated_charts"),
+                )
+                st.success("Saved PNGs to: " + ", ".join(disk_paths))
+            except OSError as exc:
+                st.warning(
+                    f"Could not save PNGs to disk ({exc}). Use the PNG download buttons above instead."
+                )
 
     with tab_matrices:
         st.subheader("1. Design Matrix & Normal Equations")
@@ -379,7 +517,7 @@ def main() -> None:
                 {"Metric": "R^2 (Coefficient of Determination)", "Value": f"{res['r2']:.6f} ({res['r2'] * 100:.2f}%)"},
             ]
         )
-        st.dataframe(acc_df, use_container_width=True, hide_index=True)
+        st.dataframe(acc_df, width="stretch", hide_index=True)
 
     with tab_table:
         st.subheader("Point-by-Point Fit & Residual Breakdown")
@@ -392,7 +530,7 @@ def main() -> None:
                 "Squared Error (e^2)": np.round(res["error"] ** 2, decimals + 2),
             }
         )
-        st.dataframe(breakdown_df, use_container_width=True, hide_index=True)
+        st.dataframe(breakdown_df, width="stretch", hide_index=True)
 
         csv_bytes = breakdown_df.to_csv(index=False).encode("utf-8")
         st.download_button(
@@ -404,6 +542,86 @@ def main() -> None:
 
         st.subheader("Console-Style Summary Output")
         st.code(model.format_summary(y_unit=y_unit, decimals=decimals), language="text")
+
+    with tab_gallery:
+        if not examples:
+            st.info(
+                "No saved examples yet. Use 'Save Example to Gallery' in the sidebar "
+                "to archive the current example here for side-by-side comparison."
+            )
+        else:
+            st.subheader(f"Saved Examples Gallery ({len(examples)})")
+            for idx, rec in enumerate(reversed(examples)):
+                original_idx = len(examples) - 1 - idx
+                rec_res = rec.results
+                rec_x0, rec_x1 = rec_res["x0"], rec_res["x1"]
+                rec_sign = "+" if rec_x1 >= 0 else "-"
+                rec_unit_suffix = f" {rec.y_unit}" if rec.y_unit else ""
+
+                with st.container(border=True):
+                    header_col, action_col = st.columns([5, 1])
+                    with header_col:
+                        st.markdown(f"### {rec.title}")
+                        st.latex(
+                            rf"\hat{{y}} = {rec_x0:.{rec.decimals}f} {rec_sign} {abs(rec_x1):.{rec.decimals}f}x"
+                        )
+                    with action_col:
+                        if st.button(
+                            "Remove",
+                            key=f"remove_gallery_ex_{original_idx}",
+                            width="stretch",
+                        ):
+                            st.session_state["examples"].pop(original_idx)
+                            st.rerun()
+
+                    m1, m2, m3, m4 = st.columns(4)
+                    m1.metric("R^2", f"{rec_res['r2']:.4f}", f"{rec_res['r2'] * 100:.2f}%")
+                    m2.metric("RMSE", f"{rec_res['rmse']:.{rec.decimals}f}{rec_unit_suffix}")
+                    m3.metric("SSE", f"{rec_res['sse']:.{rec.decimals}f}")
+                    m4.metric("det(A^T A)", f"{rec_res['det_ATA']:.{rec.decimals}f}")
+
+                    gal_col1, gal_col2 = st.columns(2)
+                    rec_slug = _slugify(rec.title, fallback=f"example_{original_idx + 1}")
+
+                    with gal_col1:
+                        st.image(
+                            rec.fit_chart_png,
+                            caption=f"{rec.title} — Regression Fit",
+                            width="stretch",
+                        )
+                        st.download_button(
+                            label="Download Regression Fit PNG",
+                            data=rec.fit_chart_png,
+                            file_name=f"{rec_slug}_regression_fit.png",
+                            mime="image/png",
+                            key=f"dl_gallery_fit_{original_idx}",
+                        )
+
+                    with gal_col2:
+                        st.image(
+                            rec.residual_chart_png,
+                            caption=f"{rec.title} — Residual Diagnostics",
+                            width="stretch",
+                        )
+                        st.download_button(
+                            label="Download Residuals PNG",
+                            data=rec.residual_chart_png,
+                            file_name=f"{rec_slug}_residuals.png",
+                            mime="image/png",
+                            key=f"dl_gallery_res_{original_idx}",
+                        )
+
+                    if rec.pred_x is not None and rec.pred_y is not None:
+                        gal_pred_df = pd.DataFrame(
+                            {
+                                rec.x_label: rec.pred_x,
+                                f"Predicted {rec.y_label}": np.round(rec.pred_y, rec.decimals),
+                            }
+                        )
+                        st.dataframe(gal_pred_df, width="stretch", hide_index=True)
+
+                    if rec.saved_paths:
+                        st.caption("Saved on disk: " + ", ".join(rec.saved_paths))
 
 
 if __name__ == "__main__":

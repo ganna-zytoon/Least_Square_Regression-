@@ -1,16 +1,16 @@
 # Ordinary Least Squares (OLS) Regression Workbench
 
-A matrix-based Simple Linear Regression solver powered by the **Normal Equations** and paired with two interactive **Streamlit** web interfaces: an interactive Plotly workbench (`app.py`) and a standalone **Matplotlib** PNG chart gallery (`app_matplotlib.py`) that places generated charts in a dedicated section for each example.
+A matrix-based Simple Linear Regression solver powered by the **Normal Equations** and paired with a unified all-in-one **Streamlit** web workbench (`app.py`) that solves the model, plots interactive **Plotly** charts, and automatically generates downloadable high-resolution **Matplotlib** PNG charts in one pass (alongside a standalone Matplotlib gallery script `app_matplotlib.py`).
 
 ## Project Structure
 
 | File | Purpose |
 | :---- | :---- |
 | `regression_model.py` | Core `Lest_Square_Regression` class (also aliased as `LeastSquaresRegression`) implementing the Normal Equations, orthogonal projection, accuracy metrics, prediction, and formatted summaries. |
-| `app.py` | Interactive Streamlit \+ Plotly web workbench with live data editing, CSV uploads, interactive hoverable plots, LaTeX matrix rendering, and CSV export. |
-| `app_matplotlib.py` | Standalone Streamlit \+ Matplotlib chart gallery that generates high-resolution PNG images (Regression Fit and Residual Diagnostics) in a separate section for every example run, with per-chart PNG downloads and optional disk saving. |
-| `requirements.txt` | Core Python dependencies for `regression_model.py` and `app.py` (install `matplotlib` additionally to run `app_matplotlib.py`). |
-| `README.md` | Complete technical documentation for the mathematical model, Python module, and both interactive applications. |
+| `app.py` | Unified Streamlit workbench with live data editing, CSV uploads, interactive Plotly plots, automatic 160 DPI Matplotlib PNG chart generation & downloads, LaTeX matrix rendering, CSV/text export, and a Saved Examples Gallery. |
+| `app_matplotlib.py` | Reusable Matplotlib PNG chart generator (`generate_example_charts`, `build_example_record`, `ExampleRecord`) and optional standalone gallery UI. |
+| `requirements.txt` | All Python dependencies (`numpy`, `pandas`, `plotly`, `streamlit`, `matplotlib`). |
+| `README.md` | Complete technical documentation for the mathematical model, Python module, and interactive applications. |
 
 ## Mathematical Formulation
 
@@ -67,21 +67,22 @@ Running `python regression_model.py` produces:
 - **Accuracy Metrics:** $\text{SSE} = 9.90\text{ m}^2$, $\text{MSE} = 1.98\text{ m}^2$, $\text{RMSE} = 1.41\text{ m}$, ${R}^{2}=0.9997$ ($99.97\%$)
 - **Extrapolation at $x=6$ ($600\text{ px}$):** $\hat{y} = 372.3\text{ m}$
 
-## Interactive Web Interface (`app.py`)
+## Unified Interactive Web Workbench (`app.py`)
 
-A responsive Streamlit \+ Plotly workbench tailored to linear algebra and regression analysis.
+A responsive all-in-one Streamlit workbench tailored to linear algebra and regression analysis. Entering an example solves the Normal Equations and generates every visualization and report simultaneously.
 
 ### Key Features
 
 - **Three Data Input Modes:** Interactive spreadsheet-style table (`st.data_editor`), manual comma/space-separated lists, or CSV file upload.  
-- **Live Calibration & Extrapolation:** Enter one or more custom `x` values to compute predictions immediately and highlight them on the regression plot.  
-- **Interactive Visualizations:** Hoverable Plotly regression scatter plot with best-fit line, vertical residual drop-lines, and a dedicated residual bar chart.  
+- **Live Calibration & Extrapolation:** Enter one or more custom `x` values to compute predictions immediately and highlight them on both the Plotly and Matplotlib plots.  
+- **Interactive Plotly + High-Res Matplotlib PNGs Together:** Displays hoverable Plotly regression and residual charts alongside automatically generated 160 DPI Matplotlib PNG charts (Regression Fit and Residual Diagnostics) with one-click PNG downloads and optional saving to `./generated_charts/`.  
+- **Saved Examples Gallery:** Save multiple solved examples into dedicated bordered cards during a session for side-by-side comparison and PNG downloads.  
 - **Rendered LaTeX Matrices:** Displays $A$, ${A}^{T}A$, ${A}^{T}b$, $\det ({A}^{T}A)$, $\hat{x}$, $p$, $e$, and the orthogonality check ${A}^{T}e=0$ with adjustable decimal precision.  
 - **Export & Text Report:** Download the point-by-point residuals breakdown as a `.csv` file or copy the console-style text summary.
 
 ## Standalone Matplotlib Chart Gallery (`app_matplotlib.py`)
 
-A separate Streamlit application built with **Matplotlib** for generating static, publication-ready PNG chart images organized into an individual section for every example you run.
+Provides the shared Matplotlib PNG generation API (`generate_example_charts(...)`, `build_example_record(...)`, `ExampleRecord`) imported by `app.py`, and can also be launched standalone when you only want the multi-example PNG chart gallery.
 
 ### Key Features
 
@@ -101,27 +102,21 @@ A separate Streamlit application built with **Matplotlib** for generating static
 
 ### Install Dependencies
 
-Install the core dependencies from `requirements.txt`:
+Install all dependencies (including `matplotlib`) from `requirements.txt`:
 
 ```sh
 pip install -r requirements.txt
 ```
 
-If you plan to run the standalone Matplotlib chart gallery (`app_matplotlib.py`), also install `matplotlib`:
-
-```sh
-pip install matplotlib
-```
-
 ## How to Run
 
-### 1\. Run the Interactive Plotly Workbench
+### 1\. Run the Unified Interactive Workbench (Recommended)
 
 ```sh
 streamlit run app.py
 ```
 
-### 2\. Run the Standalone Matplotlib Chart Gallery
+### 2\. Run the Standalone Matplotlib Chart Gallery (Optional)
 
 ```sh
 streamlit run app_matplotlib.py
@@ -134,3 +129,12 @@ python regression_model.py
 ```
 
 Each Streamlit command starts a local server and opens the interface automatically in your browser (typically at `http://localhost:8501`).
+
+## Deploy on Streamlit Community Cloud
+
+The repository includes the configuration files needed for Streamlit Community Cloud (`requirements.txt`, `.streamlit/config.toml`, and `.gitignore`):
+
+1. Push your changes to your GitHub repository (`main` branch).
+2. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) with GitHub and click **Create app**.
+3. Select the repository (`m0hvmedali/Least_Square_Regression-`), choose branch `main`, and set **Main file path** to `app.py`.
+4. Click **Deploy**.

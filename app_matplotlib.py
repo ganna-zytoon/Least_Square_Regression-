@@ -333,7 +333,7 @@ def main() -> None:
         edited_df = st.sidebar.data_editor(
             default_df,
             num_rows="dynamic",
-            use_container_width=True,
+            width="stretch",
             key="mpl_table_editor",
         )
         cleaned = edited_df.dropna(subset=["x", "y"])
@@ -378,7 +378,7 @@ def main() -> None:
     decimals = st.sidebar.slider("Decimal precision", min_value=1, max_value=6, value=2)
     save_to_disk = st.sidebar.checkbox("Also save PNGs to ./generated_charts/", value=False)
 
-    if st.sidebar.button("Generate Matplotlib Charts & Add Section", type="primary", use_container_width=True):
+    if st.sidebar.button("Generate Matplotlib Charts & Add Section", type="primary", width="stretch"):
         if input_error:
             st.sidebar.error(input_error)
         else:
@@ -406,7 +406,7 @@ def main() -> None:
             except ValueError as exc:
                 st.sidebar.error(f"Could not fit model: {exc}")
 
-    if st.sidebar.button("Clear All Examples", use_container_width=True):
+    if st.sidebar.button("Clear All Examples", width="stretch"):
         st.session_state["examples"] = []
         st.rerun()
 
@@ -431,7 +431,7 @@ def main() -> None:
                 st.markdown(f"### {rec.title}")
                 st.latex(rf"\hat{{y}} = {x0:.{rec.decimals}f} {sign} {abs(x1):.{rec.decimals}f}x")
             with action_col:
-                if st.button("Remove", key=f"remove_ex_{original_idx}", use_container_width=True):
+                if st.button("Remove", key=f"remove_ex_{original_idx}", width="stretch"):
                     st.session_state["examples"].pop(original_idx)
                     st.rerun()
 
@@ -445,7 +445,7 @@ def main() -> None:
             safe_slug = "".join(c if c.isalnum() else "_" for c in rec.title.lower()).strip("_") or f"example_{original_idx + 1}"
 
             with img_col1:
-                st.image(rec.fit_chart_png, caption=f"{rec.title} — Regression Fit", use_container_width=True)
+                st.image(rec.fit_chart_png, caption=f"{rec.title} — Regression Fit", width="stretch")
                 st.download_button(
                     label="Download Regression Fit PNG",
                     data=rec.fit_chart_png,
@@ -455,7 +455,7 @@ def main() -> None:
                 )
 
             with img_col2:
-                st.image(rec.residual_chart_png, caption=f"{rec.title} — Residual Diagnostics", use_container_width=True)
+                st.image(rec.residual_chart_png, caption=f"{rec.title} — Residual Diagnostics", width="stretch")
                 st.download_button(
                     label="Download Residuals PNG",
                     data=rec.residual_chart_png,
@@ -471,7 +471,7 @@ def main() -> None:
                         f"Predicted {rec.y_label}": np.round(rec.pred_y, rec.decimals),
                     }
                 )
-                st.dataframe(pred_df, use_container_width=True, hide_index=True)
+                st.dataframe(pred_df, width="stretch", hide_index=True)
 
             if rec.saved_paths:
                 st.caption("Saved on disk: " + ", ".join(rec.saved_paths))

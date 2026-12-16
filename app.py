@@ -102,7 +102,7 @@ def build_regression_plot(
             y=res_y,
             mode="lines",
             name="Residuals (e = b - p)",
-            line=dict(color="#E11D48", width=1.5, dash="dot"),
+            line=dict(color="#FB7185", width=1.5, dash="dot"),
             hoverinfo="skip",
         )
     )
@@ -114,7 +114,7 @@ def build_regression_plot(
             y=y_line,
             mode="lines",
             name="Best-Fit Line (y_hat)",
-            line=dict(color="#2563EB", width=3),
+            line=dict(color="#60A5FA", width=3),
         )
     )
 
@@ -125,7 +125,7 @@ def build_regression_plot(
             y=model.b,
             mode="markers",
             name="Observed Data (b)",
-            marker=dict(size=10, color="#0F172A", line=dict(width=1.5, color="#FFFFFF")),
+            marker=dict(size=10, color="#F8FAFC", line=dict(width=1.5, color="#0E1117")),
             hovertemplate=f"{x_label}: %{{x:.3f}}<br>{y_label}: %{{y:.3f}}<extra>Observed</extra>",
         )
     )
@@ -141,7 +141,7 @@ def build_regression_plot(
                 marker=dict(
                     size=12,
                     symbol="diamond",
-                    color="#10B981",
+                    color="#34D399",
                     line=dict(width=1.5, color="#064E3B"),
                 ),
                 hovertemplate=(
@@ -155,7 +155,12 @@ def build_regression_plot(
         title="Least Squares Regression Fit & Residuals",
         xaxis_title=x_label,
         yaxis_title=y_label,
-        template="plotly_white",
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="#161B22",
+        font=dict(color="#F8FAFC"),
+        xaxis=dict(gridcolor="#334155"),
+        yaxis=dict(gridcolor="#334155"),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
         margin=dict(l=40, r=20, t=60, b=40),
         height=440,
@@ -168,13 +173,13 @@ def build_residual_plot(model: Lest_Square_Regression, x_label: str, y_unit: str
     unit_suffix = f" ({y_unit})" if y_unit else ""
     fig = go.Figure()
 
-    fig.add_hline(y=0, line_dash="dash", line_color="#64748B", line_width=1.5)
+    fig.add_hline(y=0, line_dash="dash", line_color="#94A3B8", line_width=1.5)
     fig.add_trace(
         go.Bar(
             x=model.x,
             y=model.error,
             name="Residual (e)",
-            marker_color=["#2563EB" if e >= 0 else "#E11D48" for e in model.error],
+            marker_color=["#60A5FA" if e >= 0 else "#FB7185" for e in model.error],
             hovertemplate=f"{x_label}: %{{x:.3f}}<br>Residual: %{{y:.4f}}{unit_suffix}<extra></extra>",
         )
     )
@@ -183,7 +188,12 @@ def build_residual_plot(model: Lest_Square_Regression, x_label: str, y_unit: str
         title="Residual Distribution (e = b - p)",
         xaxis_title=x_label,
         yaxis_title=f"Residual e{unit_suffix}",
-        template="plotly_white",
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="#161B22",
+        font=dict(color="#F8FAFC"),
+        xaxis=dict(gridcolor="#334155"),
+        yaxis=dict(gridcolor="#334155"),
         margin=dict(l=40, r=20, t=50, b=40),
         height=300,
     )

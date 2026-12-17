@@ -59,7 +59,7 @@ def generate_qr_code_png(
     qr.make(fit=True)
     pil_img = qr.make_image(fill_color=fill_color, back_color=back_color)
     buf = io.BytesIO()
-    pil_img.save(buf, format="PNG")
+    pil_img.save(buf)
     buf.seek(0)
     return buf.getvalue()
 

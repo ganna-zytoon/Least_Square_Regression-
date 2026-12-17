@@ -1,6 +1,29 @@
 # Ordinary Least Squares (OLS) via the Normal Equations
 
-An academic, publication-grade Numerical Linear Algebra software package implementing **Simple and Multiple Linear Regression** strictly through the **Normal Equations** and **Orthogonal Subspace Projection**, paired with a unified interactive **Streamlit + Plotly** workbench and **300-DPI IEEE/SIAM Matplotlib** report figure exporters.
+![Python](https://img.shields.io/badge/Python-3.10%2B-2563EB?logo=python&logoColor=white)
+![NumPy](https://img.shields.io/badge/Core-Pure%20NumPy%20(82%20lines)-0F172A?logo=numpy&logoColor=white)
+![Streamlit](https://img.shields.io/badge/App-Streamlit%20Workbench-FF4B4B?logo=streamlit&logoColor=white)
+![Plotly](https://img.shields.io/badge/Visuals-Interactive%203D%20Plotly-3F4F75?logo=plotly&logoColor=white)
+![Manim](https://img.shields.io/badge/Animation-Manim%20CE-059669)
+![License](https://img.shields.io/badge/License-MIT-1E3A8A)
+
+An academic, publication-grade Numerical Linear Algebra software package and interactive web workbench implementing **Simple and Multiple Linear Regression** strictly through the **Normal Equations** and **Orthogonal Subspace Projection**, complete with **step-by-step LaTeX derivations**, **3D WebGL & Manim animations**, and a **one-click IEEE PDF report generator with embedded QR codes**.
+
+> **Research Paper (PDF):** Read the full project research paper in [`docs/OLS_Linear_Algebra_Research_Paper.pdf`](docs/OLS_Linear_Algebra_Research_Paper.pdf).  
+> **Live Interactive Workbench:** [Open on Streamlit Community Cloud](https://least-square-regression.streamlit.app)  
+> **3D Orthogonal Projection Film:** Pre-rendered 720p Manim animation available in [`outputs/satellite_projection.mp4`](outputs/satellite_projection.mp4) and playable directly inside Tab 4 (*Visual Theater*).
+
+---
+
+## Key Highlights
+
+- **Pure NumPy Numerical Core (`core/regression_model.py`, 82 lines):** Zero black-box ML libraries (`scikit-learn`, `statsmodels`, SVD/QR, or gradient descent). Implements $(A^T A)\hat{x} = A^T b$, rank & determinant verification, projection matrix $P = A(A^T A)^{-1}A^T$, and residual orthogonality $\|A^T e\|_\infty \approx 0$.
+- **5-Tab Scientific Streamlit Workbench (`app.py`):**
+  1. **Fit & 3D Plane:** Interactive 2D OLS fit with residual drop-lines, 3D regression hyperplane ($k=2$), and $\pm\text{RMSE}$ residual profile.
+  2. **3D Projection $\text{Col}(A)$:** Interactive 3D geometric subspace decomposition showing $b = p + e$ with $p \in \text{Col}(A)$ and $e \perp \text{Col}(A)$.
+  3. **Step-by-Step Derivation Engine:** Dynamic 5-step LaTeX mathematical derivation for any dataset size ($m = 5$ to $m = 120+$), including inconsistency proof, summation assembly, adjugate inverse, projection operator axioms ($P^T = P, P^2 = P$), and explicit metric substitutions.
+  4. **Visual Theater (Behind the Scenes):** 30-frame 3D orthogonality lock animation, 25-frame geometric squared-error area minimization, Pythagorean energy & projector heatmap, plus inline Manim MP4 studio.
+  5. **Data & IEEE Report Export:** CSV export, 300-DPI IEEE Matplotlib figures, verbatim core code viewer, and **one-click A4 IEEE PDF Report** with embedded QR codes.
 
 ---
 
@@ -20,19 +43,19 @@ Ordinary Least Squares seeks $\hat{x} \in \mathbb{R}^{n}$ minimizing the squared
 
 $$\hat{x} = \arg\min_{x \in \mathbb{R}^{n}} \|b - Ax\|_2^2$$
 
-By the **Orthogonal Decomposition Theorem**, $\mathbb{R}^{m} = \text{Col}(A) \oplus \text{Col}(A)^{\perp} = \text{Col}(A) \oplus N(A^T)$. Any vector $b \in \mathbb{R}^{m}$ decomposes uniquely as $b = p + e$, where $p = A\hat{x} \in \text{Col}(A)$ and $e = b - p \perp \text{Col}(A)$. For arbitrary $x \in \mathbb{R}^{n}$, note that $p - Ax = A(\hat{x} - x) \in \text{Col}(A)$, so $e \perp (p - Ax)$. By the Pythagorean Theorem:
+By the **Orthogonal Decomposition Theorem**, $\mathbb{R}^{m} = \text{Col}(A) \oplus N(A^T)$. Any vector $b \in \mathbb{R}^{m}$ decomposes uniquely as $b = p + e$, where $p = A\hat{x} \in \text{Col}(A)$ and $e = b - p \perp \text{Col}(A)$. By the Pythagorean Theorem:
 
 $$\|b - Ax\|_2^2 = \|(p - Ax) + e\|_2^2 = \|p - Ax\|_2^2 + \|e\|_2^2 \ge \|e\|_2^2$$
 
-Equality holds if and only if $Ax = p = A\hat{x}$. Enforcing orthogonality between $e = b - A\hat{x}$ and every column of $A$ yields:
+Equality holds if and only if $e \in N(A^T)$:
 
-$$e \in N(A^T) \iff A^T(b - A\hat{x}) = \mathbf{0} \iff (A^T A)\hat{x} = A^T b$$
+$$A^T(b - A\hat{x}) = \mathbf{0} \iff (A^T A)\hat{x} = A^T b$$
 
-**Uniqueness Criterion:** Suppose $\text{rank}(A) = n$ (full column rank). If $(A^T A)v = \mathbf{0}$, then $v^T A^T A v = \|Av\|_2^2 = 0 \implies Av = \mathbf{0} \implies v = \mathbf{0}$. Hence $A^T A \in \mathbb{R}^{n \times n}$ is symmetric positive-definite ($\det(A^T A) > 0$) and invertible, yielding the unique closed-form solution and orthogonal projection operator:
+When $\text{rank}(A) = n$ (full column rank), $A^T A$ is symmetric positive-definite ($\det(A^T A) > 0$) and uniquely invertible:
 
 $$\hat{x} = (A^T A)^{-1} A^T b, \qquad p = A\hat{x} = P b, \qquad P = A(A^T A)^{-1} A^T$$
 
-where $P$ satisfies idempotence ($P^2 = P$) and symmetry ($P^T = P$).
+where $P$ satisfies idempotence ($P^2 = P$), symmetry ($P^T = P$), and $\text{tr}(P) = \text{rank}(A)$.
 
 ### 1.3 Goodness-of-Fit Metrics
 
@@ -45,103 +68,103 @@ where $P$ satisfies idempotence ($P^2 = P$) and symmetry ($P^T = P$).
 
 ---
 
-## 2. Repository Architecture & Design Rationale
+## 2. Repository Architecture
 
 ```text
 Least_Square_Regression/
 ├── core/
 │   ├── __init__.py
-│   └── regression_model.py            # Pure NumPy Normal Equations solver (< 85 lines, report-ready)
+│   └── regression_model.py            # Pure NumPy Normal Equations solver (82 lines, report-ready)
 ├── ui/
 │   ├── __init__.py
-│   └── visualizations.py              # Interactive 2D/3D Plotly + 300-DPI IEEE Matplotlib generators
+│   ├── visualizations.py              # Interactive 2D/3D Plotly + 300-DPI IEEE Matplotlib figures
+│   ├── visual_theater.py              # Live WebGL animated 3D sweep, squared-error & P heatmap
+│   └── report_generator.py            # One-click A4 IEEE PDF report & QR code generator
+├── animations/
+│   └── ols_projection_manim.py        # Parameterized Manim CE 2D -> 3D cinematic animation script
 ├── data/
 │   ├── satellite_gcp_calibration.csv  # Primary report benchmark (m = 5 GCPs, k = 1)
 │   └── urban_property_calibration.csv # Multi-feature benchmark (m = 8 properties, k = 2)
+├── docs/
+│   └── OLS_Linear_Algebra_Research_Paper.pdf  # Formal undergraduate Linear Algebra research paper
 ├── outputs/
-│   └── .gitkeep                       # Target directory for exported 300-DPI PNGs & CSV tables
+│   ├── .gitkeep
+│   └── satellite_projection.mp4       # Pre-rendered 720p Manim animation for instant playback
 ├── .streamlit/
 │   └── config.toml                    # Clean Light Scientific Theme & headless server settings
-├── app.py                             # Unified interactive Streamlit workbench
-├── requirements.txt                   # Pin-compatible scientific & web dependencies
-└── README.md                          # Formal mathematical & technical documentation
+├── app.py                             # Unified 5-tab Streamlit workbench
+├── requirements.txt                   # Cloud-ready Python dependencies
+├── LICENSE                            # MIT License
+└── README.md                          # Project & mathematical documentation
 ```
-
-### Architectural Separation of Concerns
-- **Pure Numerical Core (`core/regression_model.py`):** Zero external dependencies beyond `numpy`. Free of UI, plotting, DataFrame, or machine-learning black-box libraries (`scikit-learn`, `statsmodels`, SVD/QR wrappers, or iterative solvers). Compact enough (`< 85 lines`) to be cited and embedded verbatim in an undergraduate Linear Algebra report appendix.
-- **Visualization & Presentation Layer (`ui/visualizations.py` & `app.py`):** Consumes fitted `LeastSquaresRegression` attributes to render interactive 2D/3D geometric visualizations, LaTeX matrix derivations, and publication-grade 300-DPI figures.
 
 ---
 
 ## 3. Core API Reference (`core.regression_model.LeastSquaresRegression`)
 
-*Backward-compatible alias:* `Lest_Square_Regression = LeastSquaresRegression`
-
-### Methods
-
-| Method | Signature | Description |
+| Method / Attribute | Signature / Shape | Description |
 | :---- | :---- | :---- |
 | `__init__` | `(X_data, y_data, add_intercept=True)` | Converts 1D `(m,)` or 2D `(m, k)` inputs to `float64`, validates finiteness and $m \ge n$, and constructs $A \in \mathbb{R}^{m \times n}$. |
-| `fit` | `() -> NDArray[np.float64]` | Evaluates $A^T A$, $\det(A^T A)$, and $\text{rank}(A)$; verifies full column rank; solves $(A^T A)\hat{x} = A^T b$ via `np.linalg.solve`; computes $(A^T A)^{-1}$, $P$, $p$, $e$, $A^T e$, and metrics. Returns `x_hat`. |
-| `predict` | `(new_X) -> NDArray[np.float64]` | Evaluates $\hat{y} = A_{\text{new}}\hat{x}$ for scalar, 1D, or 2D feature inputs. |
-
-### Fitted Attributes
-
-| Attribute | Type / Shape | Mathematical Quantity |
-| :---- | :---- | :---- |
-| `A`, `b` | `(m, n)`, `(m,)` | Design matrix $A$ and observation vector $b$. |
-| `ATA`, `ATA_inv`, `ATb` | `(n, n)`, `(n, n)`, `(n,)` | Normal matrix $A^T A$, its inverse $(A^T A)^{-1}$, and normal vector $A^T b$. |
-| `det_ATA`, `rank_A` | `float`, `int` | Determinant $\det(A^T A)$ and column rank $\text{rank}(A)$. |
+| `fit()` | `-> NDArray[np.float64]` | Evaluates $A^T A$, $\det(A^T A)$, $\text{rank}(A)$; verifies full column rank; solves $(A^T A)\hat{x} = A^T b$; computes $(A^T A)^{-1}$, $P$, $p$, $e$, $A^T e$, and metrics. |
+| `predict(new_X)` | `-> NDArray[np.float64]` | Evaluates $\hat{y} = A_{\text{new}}\hat{x}$ for scalar, 1D, or 2D feature inputs. |
 | `x_hat`, `b_hat`, `error` | `(n,)`, `(m,)`, `(m,)` | Optimal parameters $\hat{x}$, orthogonal projection $p = A\hat{x}$, and residual $e = b - p$. |
-| `P` | `(m, m) \| None` | Orthogonal projection matrix $P = A(A^T A)^{-1} A^T$ (computed when $m \le 500$). |
-| `ATe`, `orthogonality_error` | `(n,)`, `float` | Orthogonality vector $A^T e$ and numerical check $\|A^T e\|_\infty$. |
-| `sse`, `mse`, `rmse`, `r2` | `float` | Goodness-of-fit metrics ($\text{SSE}, \text{MSE}, \text{RMSE}, R^2$). |
+| `ATA`, `ATA_inv`, `P` | `(n, n)`, `(n, n)`, `(m, m)` | Normal matrix $A^T A$, inverse $(A^T A)^{-1}$, and orthogonal projector $P$. |
+| `sse`, `mse`, `rmse`, `r2` | `float` | Goodness-of-fit metrics alongside `orthogonality_error` ($\|A^T e\|_\infty$). |
 
 ---
 
 ## 4. Benchmark Verification: Satellite Imagery Georeferencing
 
-Using `data/satellite_gcp_calibration.csv` ($m = 5$ Ground Control Points mapping pixel displacement $\times 100\text{ px}$ to GPS ground distance in meters):
+Using [`data/satellite_gcp_calibration.csv`](data/satellite_gcp_calibration.csv) ($m = 5$ Ground Control Points mapping pixel displacement $\times 100\text{ px}$ to GPS ground distance in meters):
 
-$$A = \begin{bmatrix} 1 & 1 \\ 1 & 2 \\ 1 & 3 \\ 1 & 4 \\ 1 & 5 \end{bmatrix}, \quad b = \begin{bmatrix} 71 \\ 134 \\ 190 \\ 253 \\ 312 \end{bmatrix}$$
-
-1. **Normal Matrix & Rank Check:**
-   $$A^T A = \begin{bmatrix} 5 & 15 \\ 15 & 55 \end{bmatrix}, \quad \det(A^T A) = 5(55) - 15^2 = 50.0 \neq 0 \implies \text{rank}(A) = 2$$
-2. **Normal Vector & Exact Solution:**
-   $$A^T b = \begin{bmatrix} 960 \\ 3481 \end{bmatrix} \implies \hat{x} = (A^T A)^{-1} A^T b = \begin{bmatrix} 11.7 \\ 60.1 \end{bmatrix} \implies \hat{y} = 11.7 + 60.1x$$
-3. **Orthogonal Projection & Residuals:**
-   - $p = A\hat{x} = [71.8,\; 131.9,\; 192.0,\; 252.1,\; 312.2]^T$
-   - $e = b - p = [-0.8,\; 2.1,\; -2.0,\; 0.9,\; -0.2]^T$
-   - $A^T e = [0.0,\; 0.0]^T$ ($\|A^T e\|_\infty < 10^{-12}$)
-4. **Goodness-of-Fit & Extrapolation:**
-   - $\text{SSE} = 9.90\text{ m}^2$, $\text{MSE} = 1.98\text{ m}^2$, $\text{RMSE} = 1.41\text{ m}$, $R^2 = 0.9997$ ($99.97\%$)
-   - Extrapolation at $x = 6$ ($600\text{ px}$): $\hat{y} = 11.7 + 60.1(6) = 372.3\text{ m}$
+- **Normal Matrix & Rank:** $\det(A^T A) = 50.0 \neq 0 \implies \text{rank}(A) = 2$
+- **Calibrated Equation:** $\hat{y} = 11.7 + 60.1x$ ($\hat{x} = [11.7,\; 60.1]^T$)
+- **Orthogonality Check:** $A^T e = [0.0,\; 0.0]^T$ ($\|A^T e\|_\infty = 7.11 \times 10^{-14}$)
+- **Goodness-of-Fit:** $\text{SSE} = 9.90\text{ m}^2$, $\text{MSE} = 1.98\text{ m}^2$, $\text{RMSE} = 1.41\text{ m}$, $R^2 = 0.9997$ ($99.97\%$)
+- **Extrapolation at $x = 6$ ($600\text{ px}$):** $\hat{y} = 372.3\text{ m}$
 
 ---
 
 ## 5. Installation & Execution
 
-### Install Dependencies
-
 ```sh
+# 1. Install dependencies
 pip install -r requirements.txt
-```
 
-### Run Core Numerical Verification (CLI)
-
-```sh
+# 2. Run the pure NumPy CLI verification
 python -m core.regression_model
-```
 
-### Launch Interactive Streamlit Workbench
-
-```sh
+# 3. Launch the interactive Streamlit workbench
 streamlit run app.py
 ```
 
-### Deploy on Streamlit Community Cloud
+### Optional: Re-render the Manim 3D Animation Locally
 
-1. Push the repository to GitHub (`main` branch).
-2. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) and click **Create app**.
-3. Select the repository, branch `main`, and set **Main file path** to `app.py`.
-4. Click **Deploy** (`.streamlit/config.toml` automatically applies the Clean Light Scientific Theme and headless server configuration).
+```sh
+pip install manim
+manim -qm -o satellite_projection.mp4 --media_dir outputs/manim_media animations/ols_projection_manim.py OrthogonalProjectionScene
+```
+
+---
+
+## 6. Research Paper & Project Team
+
+This project was developed collaboratively as an undergraduate **Linear Algebra** research and engineering project. The complete theoretical derivation, experimental methodology, and analysis are documented in [`docs/OLS_Linear_Algebra_Research_Paper.pdf`](docs/OLS_Linear_Algebra_Research_Paper.pdf).
+
+### Contributors
+
+| # | Team Member |
+| :---: | :--- |
+| 1 | **Ganna Mohamed Zytoon** |
+| 2 | **Mohamed Aly Maher** |
+| 3 | **Mohamed Zaher** |
+| 4 | **Judy Ahmed** |
+| 5 | **Tasneem Mohamed** |
+| 6 | **Zyad Mohamed** |
+| 7 | **Kareem Sherif** |
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
